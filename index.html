@@ -5,7 +5,27 @@
     <title>ACS Admin Dashboard</title>
     <style>
         body { font-family: sans-serif; background: #0f172a; color: white; padding: 20px; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;}
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;}
+        
+        /* Search Box Styling */
+        .search-box {
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 20px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+        .search-box:focus {
+            border-color: #00d4ff;
+            outline: none;
+            box-shadow: 0 0 8px rgba(0,212,255,0.3);
+        }
+
         table { width: 100%; border-collapse: collapse; background: #1e293b; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
         th, td { padding: 12px; border: 1px solid #334155; text-align: left; }
         th { background: #00d4ff; color: #0f172a; font-weight: bold; }
@@ -19,6 +39,9 @@
         <h2>ACS Survey Master Data</h2>
         <p style="color: #94a3b8;">Total Records: <span id="recordCount">0</span></p>
     </div>
+
+    <!-- Naya Search Input -->
+    <input type="text" id="searchInput" class="search-box" placeholder="🔍 Search by Name, Roll No, or Mobile Number..." onkeyup="filterTable()">
 
     <table>
         <thead>
@@ -52,7 +75,7 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
-        // Global Delete Function attach karna zaroori hai module ke andar
+        // Global Delete Function
         window.deleteUser = async function(docId) {
             const password = prompt("Warning! Enter Admin Password to delete this user:");
             
@@ -60,13 +83,42 @@
                 try {
                     await deleteDoc(doc(db, "students_survey", docId));
                     alert("Data successfully deleted!");
-                    location.reload(); // Page refresh to update table
+                    location.reload(); 
                 } catch (error) {
                     console.error(error);
                     alert("Error deleting data.");
                 }
             } else if (password !== null) {
                 alert("Wrong Password! Action cancelled.");
+            }
+        };
+
+        // Live Search Filter Function
+        window.filterTable = function() {
+            const input = document.getElementById("searchInput").value.toUpperCase();
+            const table = document.getElementById("dataBody");
+            const tr = table.getElementsByTagName("tr");
+
+            for (let i = 0; i < tr.length; i++) {
+                // Pehli 3 columns: Name (0), Roll (1), Mobile (2)
+                const tdName = tr[i].getElementsByTagName("td")[0];
+                const tdRoll = tr[i].getElementsByTagName("td")[1];
+                const tdMobile = tr[i].getElementsByTagName("td")[2];
+                
+                if (tdName || tdRoll || tdMobile) {
+                    const txtName = tdName.textContent || tdName.innerText;
+                    const txtRoll = tdRoll.textContent || tdRoll.innerText;
+                    const txtMobile = tdMobile.textContent || tdMobile.innerText;
+                    
+                    // Check if input matches any of the three columns
+                    if (txtName.toUpperCase().indexOf(input) > -1 || 
+                        txtRoll.toUpperCase().indexOf(input) > -1 || 
+                        txtMobile.toUpperCase().indexOf(input) > -1) {
+                        tr[i].style.display = "";
+                    } else {
+                        tr[i].style.display = "none";
+                    }
+                }
             }
         };
 
