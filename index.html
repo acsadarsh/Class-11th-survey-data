@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ACS Admin Dashboard</title>
+    <style>
+        body { font-family: sans-serif; background: #0f172a; color: white; padding: 20px; }
+        table { width: 100%; border-collapse: collapse; background: #1e293b; }
+        th, td { padding: 12px; border: 1px solid #334155; text-align: left; }
+        th { background: #00d4ff; color: black; }
+        .promo-tag { background: #22c55e; color: white; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h2>ACS Survey Master Data</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Roll</th>
+                <th>Mobile</th>
+                <th>Stream</th>
+                <th>Promo Code</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody id="dataBody"></tbody>
+    </table>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getFirestore, collection, getDocs, orderBy, query } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDJAPEISss7KpHMveg9y5maDAjgUVnCpsY",
+            authDomain: "survey-form-ceca6.firebaseapp.com",
+            projectId: "survey-form-ceca6",
+            storageBucket: "survey-form-ceca6.firebasestorage.app",
+            messagingSenderId: "475986363258",
+            appId: "1:475986363258:web:ff184b287407628fb2ccc3"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        async function load() {
+            const q = query(collection(db, "students_survey"), orderBy("timestamp", "desc"));
+            const snap = await getDocs(q);
+            const body = document.getElementById('dataBody');
+            snap.forEach(doc => {
+                const d = doc.data();
+                body.innerHTML += `<tr>
+                    <td>${d.name}</td>
+                    <td>${d.roll}</td>
+                    <td>${d.mobile}</td>
+                    <td>${d.stream}</td>
+                    <td><span class="promo-tag">${d.promo_code || 'N/A'}</span></td>
+                    <td>${d.timestamp?.toDate().toLocaleDateString()}</td>
+                </tr>`;
+            });
+        }
+        load();
+    </script>
+</body>
+</html>
