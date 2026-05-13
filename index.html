@@ -5,23 +5,32 @@
     <title>ACS Admin Dashboard</title>
     <style>
         body { font-family: sans-serif; background: #0f172a; color: white; padding: 20px; }
-        table { width: 100%; border-collapse: collapse; background: #1e293b; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;}
+        table { width: 100%; border-collapse: collapse; background: #1e293b; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
         th, td { padding: 12px; border: 1px solid #334155; text-align: left; }
-        th { background: #00d4ff; color: black; }
-        .promo-tag { background: #22c55e; color: white; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+        th { background: #00d4ff; color: #0f172a; font-weight: bold; }
+        .promo-tag { background: #22c55e; color: white; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 13px; }
+        .delete-btn { background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .delete-btn:hover { background: #dc2626; }
     </style>
 </head>
 <body>
-    <h2>ACS Survey Master Data</h2>
+    <div class="header">
+        <h2>ACS Survey Master Data</h2>
+        <p style="color: #94a3b8;">Total Records: <span id="recordCount">0</span></p>
+    </div>
+
     <table>
         <thead>
             <tr>
                 <th>Name</th>
-                <th>Roll</th>
+                <th>Roll No</th>
                 <th>Mobile</th>
                 <th>Stream</th>
+                <th>City</th>
                 <th>Promo Code</th>
                 <th>Date</th>
+                <th style="background: #ef4444; color:white; text-align:center;">Action</th>
             </tr>
         </thead>
         <tbody id="dataBody"></tbody>
@@ -29,7 +38,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-        import { getFirestore, collection, getDocs, orderBy, query } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getFirestore, collection, getDocs, orderBy, query, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDJAPEISss7KpHMveg9y5maDAjgUVnCpsY",
@@ -43,22 +52,50 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
+        // Global Delete Function attach karna zaroori hai module ke andar
+        window.deleteUser = async function(docId) {
+            const password = prompt("Warning! Enter Admin Password to delete this user:");
+            
+            if (password === "24361") {
+                try {
+                    await deleteDoc(doc(db, "students_survey", docId));
+                    alert("Data successfully deleted!");
+                    location.reload(); // Page refresh to update table
+                } catch (error) {
+                    console.error(error);
+                    alert("Error deleting data.");
+                }
+            } else if (password !== null) {
+                alert("Wrong Password! Action cancelled.");
+            }
+        };
+
         async function load() {
             const q = query(collection(db, "students_survey"), orderBy("timestamp", "desc"));
             const snap = await getDocs(q);
             const body = document.getElementById('dataBody');
-            snap.forEach(doc => {
-                const d = doc.data();
+            
+            document.getElementById('recordCount').innerText = snap.size;
+
+            snap.forEach(docSnap => {
+                const d = docSnap.data();
+                const date = d.timestamp ? d.timestamp.toDate().toLocaleDateString() : 'N/A';
+                
                 body.innerHTML += `<tr>
                     <td>${d.name}</td>
                     <td>${d.roll}</td>
-                    <td>${d.mobile}</td>
+                    <td>${d.mobile || '-'}</td>
                     <td>${d.stream}</td>
+                    <td>${d.city}</td>
                     <td><span class="promo-tag">${d.promo_code || 'N/A'}</span></td>
-                    <td>${d.timestamp?.toDate().toLocaleDateString()}</td>
+                    <td>${date}</td>
+                    <td style="text-align:center;">
+                        <button class="delete-btn" onclick="deleteUser('${docSnap.id}')">Delete</button>
+                    </td>
                 </tr>`;
             });
         }
+        
         load();
     </script>
 </body>
